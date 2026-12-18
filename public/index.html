@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тайный Санта</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg1:#0b1d3a;--bg2:#1d4f7a;--gold:#ffd966;--red:#d62828;--text:#fff;--card:rgba(255,255,255,.13);--input:#fff;--inputText:#10203a;--err:#ffb3b3}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;min-height:100%;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text)}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.card{position:relative;z-index:1;width:92%;max-width:400px;margin:24px 0;padding:26px 22px;background:var(--card);backdrop-filter:blur(8px);border:2px solid rgba(255,255,255,.3);border-radius:20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.emoji{font-size:34px}
+h1{margin:6px 0;color:var(--gold);font-size:28px}
+.sub{font-size:14px;opacity:.9;line-height:1.4}
+label{display:block;text-align:left;margin:14px 0 4px;font-size:14px}
+select,input,textarea{width:100%;padding:12px;border-radius:10px;border:none;font-size:16px;background:var(--input);color:var(--inputText);font-family:inherit}
+textarea{min-height:110px;resize:vertical}
+button{cursor:pointer;border:none;border-radius:10px;font-size:16px;font-family:inherit}
+button:disabled{opacity:.6;cursor:wait}
+.main-btn{width:100%;margin-top:16px;padding:13px;background:var(--red);color:#fff;font-weight:bold}
+.main-btn:hover{background:#e63946}
+.err{color:var(--err);min-height:18px;font-size:14px;margin:8px 0 0}
+.result{margin-top:16px;padding:16px;background:rgba(255,217,102,.2);border:2px dashed var(--gold);border-radius:14px}
+.result h2{margin:6px 0;font-size:32px;color:var(--gold);word-break:break-word}
+.small{font-size:13px;opacity:.85}
+.link-btn{background:none;color:#fff;text-decoration:underline;font-size:14px;margin-top:6px}
+.hidden{display:none!important}
+.admin-btn{position:fixed;right:14px;bottom:14px;z-index:3;width:44px;height:44px;background:rgba(255,255,255,.22);color:#fff;font-size:20px}
+.admin-box{position:fixed;right:14px;bottom:68px;z-index:3;width:min(340px,calc(100% - 28px));max-height:70vh;overflow:auto;padding:14px;background:rgba(8,20,45,.96);border:2px solid rgba(255,255,255,.3);border-radius:14px;font-size:14px;color:#fff}
+.admin-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.admin-head button{background:none;color:#fff;font-size:18px}
+.admin-box .main-btn{margin-top:10px;padding:10px;font-size:15px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:6px 4px;text-align:left;border-bottom:1px solid rgba(255,255,255,.15)}
+.rst{background:rgba(255,255,255,.18);color:#fff;font-size:12px;padding:4px 8px}
+.stat{margin:8px 0 0;color:var(--gold)}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<main class="card">
+  <div class="emoji">🎄🎅🎁</div>
+  <h1>Тайный Санта</h1>
+  <p class="sub">Выбери своё имя и придумай 4-значный код.<br>Запомни его: по нему ты сможешь снова посмотреть, кому дарить.</p>
+
+  <div id="loading" class="sub">Загружаю…</div>
+  <div id="notStarted" class="hidden sub">Игра ещё не запущена. Загляни чуть позже 🎅</div>
+
+  <div id="form" class="hidden">
+    <label for="name">Кто ты?</label>
+    <select id="name"></select>
+    <label for="code">Твой код (4 цифры)</label>
+    <input id="code" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off">
+    <button id="go" class="main-btn">Узнать, кому дарить 🎁</button>
+    <p id="err" class="err"></p>
+  </div>
+
+  <div id="result" class="result hidden">
+    <p>Ты даришь подарок:</p>
+    <h2 id="target"></h2>
+    <p class="small">Никому не говори 🤫</p>
+    <button id="hide" class="link-btn">Скрыть</button>
+  </div>
+</main>
+
+<button id="adminBtn" class="admin-btn" title="Админ" aria-label="Админ">⚙️</button>
+
+<section id="adminBox" class="admin-box hidden">
+  <div class="admin-head"><b>Админ</b><button id="adminClose" aria-label="Закрыть">✖</button></div>
+
+  <div id="setup" class="hidden">
+    <p class="small">Игра ещё не создана. Впиши участников (каждое имя с новой строки) и придумай свой 6-значный код админа.</p>
+    <textarea id="names" placeholder="Айгерим&#10;Данияр&#10;Мария"></textarea>
+    <label for="newAdmin">Код админа (6 цифр)</label>
+    <input id="newAdmin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+    <button id="create" class="main-btn">Запустить игру</button>
+  </div>
+
+  <div id="login" class="hidden">
+    <input id="adminCode" type="password" inputmode="numeric" maxlength="6" placeholder="6-значный код" autocomplete="off">
+    <button id="adminGo" class="main-btn">Показать</button>
+  </div>
+
+  <p id="adminErr" class="err"></p>
+
+  <div id="panel" class="hidden">
+    <p id="stat" class="stat"></p>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>Имя</th><th>Узнал(а)</th><th>Код</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <button id="refresh" class="main-btn">Обновить</button>
+    <button id="restart" class="link-btn">Начать игру заново</button>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = { started: false, names: [] };
+let adminCode = '';
+
+async function api(path, body) {
+  const r = await fetch('/api/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Что-то пошло не так');
+  return d;
+}
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+/* ----- участник ----- */
+async function loadState() {
+  try { state = await api('state'); }
+  catch (e) { $('loading').textContent = 'Не получилось загрузить. Обнови страницу.'; return; }
+  show('loading', false);
+  show('notStarted', !state.started);
+  show('form', state.started && $('result').classList.contains('hidden'));
+  if (state.started) {
+    const sel = $('name'), keep = sel.value;
+    sel.innerHTML = '';
+    state.names.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; sel.appendChild(o); });
+    if (keep) sel.value = keep;
+  }
+}
+
+$('go').onclick = async () => {
+  $('err').textContent = '';
+  const code = $('code').value.trim();
+  if (!/^\d{4}$/.test(code)) { $('err').textContent = 'Код должен состоять из 4 цифр'; return; }
+  $('go').disabled = true;
+  try {
+    const d = await api('reveal', { index: Number($('name').value), code });
+    $('target').textContent = d.target;
+    show('result', true); show('form', false);
+    $('code').value = '';
+  } catch (e) { $('err').textContent = e.message; }
+  finally { $('go').disabled = false; }
+};
+$('hide').onclick = () => { show('result', false); show('form', true); $('target').textContent = ''; };
+
+/* ----- админ ----- */
+$('adminBtn').onclick = async () => {
+  const open = $('adminBox').classList.contains('hidden');
+  show('adminBox', open);
+  if (!open) return;
+  $('adminErr').textContent = '';
+  await loadState();
+  if ($('panel').classList.contains('hidden')) { show('setup', !state.started); show('login', state.started); }
+};
+$('adminClose').onclick = () => show('adminBox', false);
+
+$('create').onclick = async () => {
+  $('adminErr').textContent = '';
+  try {
+    await api('admin/setup', { names: $('names').value.split('\n'), adminCode: $('newAdmin').value.trim() });
+    await loadState();
+    show('setup', false); show('login', true);
+  } catch (e) { $('adminErr').textContent = e.message; }
+};
+
+async function loadStatus() {
+  const d = await api('admin/status', { adminCode });
+  const body = $('rows'); body.innerHTML = '';
+  let done = 0;
+  d.rows.forEach((r, i) => {
+    if (r.revealed) done++;
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = r.name;
+    const b = document.createElement('td'); b.textContent = r.revealed ? '✅ да' : '⏳ нет';
+    const c = document.createElement('td'); c.textContent = r.code || '—';
+    const e = document.createElement('td');
+    if (r.revealed) {
+      const btn = document.createElement('button'); btn.className = 'rst'; btn.textContent = 'Сбросить';
+      btn.onclick = async () => {
+        if (!btn.dataset.sure) { btn.dataset.sure = 1; btn.textContent = 'Точно?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = 'Сбросить'; }, 3000); return; }
+        try { await api('admin/reset', { adminCode, index: i }); await loadStatus(); } catch (er) { $('adminErr').textContent = er.message; }
+      };
+      e.appendChild(btn);
+    }
+    tr.append(a, b, c, e); body.appendChild(tr);
+  });
+  $('stat').textContent = 'Узнали: ' + done + ' из ' + d.rows.length;
+}
+
+$('adminGo').onclick = async () => {
+  $('adminErr').textContent = '';
+  adminCode = $('adminCode').value.trim();
+  try { await loadStatus(); show('login', false); show('panel', true); }
+  catch (e) { $('adminErr').textContent = e.message; adminCode = ''; }
+};
+$('refresh').onclick = async () => { try { await loadStatus(); } catch (e) { $('adminErr').textContent = e.message; } };
+setInterval(() => { if (adminCode && !$('adminBox').classList.contains('hidden')) loadStatus().catch(() => {}); }, 10000);
+
+$('restart').onclick = async () => {
+  if (!confirm('Удалить игру и все коды? Жеребьёвка будет новой.')) return;
+  try {
+    await api('admin/restart', { adminCode });
+    adminCode = ''; show('panel', false); await loadState(); show('setup', true);
+  } catch (e) { $('adminErr').textContent = e.message; }
+};
+
+loadState();
+
+/* ----- снег ----- */
+(() => {
+  const c = $('snow'), x = c.getContext('2d'); let w, h; const flakes = [];
+  const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < 90; i++) flakes.push({ x: Math.random() * 2000, y: Math.random() * 1200, r: Math.random() * 3 + 1, s: Math.random() + .4, d: Math.random() * 6.28 });
+  (function tick() {
+    x.clearRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flakes) {
+      f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .5;
+      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+      if (f.x > w) f.x = 0; if (f.x < 0) f.x = w;
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
+    }
+    requestAnimationFrame(tick);
+  })();
+})();
+</script>
+</body>
+</html>
